@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <application>
+        <service
+            android:name=".ProfileService"
+            android:exported="true"
+            android:permission="com.carosmini.permission.BIND_CORE_SERVICE">
+            <intent-filter>
+                <action android:name="com.carosmini.core.IProfileService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".PhoneConnectionService"
+            android:exported="true"
+            android:permission="com.carosmini.permission.BIND_CORE_SERVICE">
+            <intent-filter>
+                <action android:name="com.carosmini.core.IPhoneConnectionService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
