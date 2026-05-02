@@ -1,20 +1,19 @@
 plugins {
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("kotlin-kapt")
 }
 
 android {
-    namespace = "com.carosmini.core"
+    namespace = "com.carosmini.coreservice"
     compileSdk = 34
 
     defaultConfig {
+        applicationId = "com.carosmini.core"
         minSdk = 29
         targetSdk = 34
-    }
-
-    buildFeatures {
-        aidl = true
+        versionCode = 1
+        versionName = "1.0"
     }
 
     compileOptions {
@@ -25,6 +24,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core-api"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

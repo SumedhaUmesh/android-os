@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-permission android:name="com.carosmini.permission.BIND_CORE_SERVICE" />
 
     <application
@@ -20,6 +21,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ProfileSettingsActivity"
+            android:exported="false"
+            android:label="Phone Profiles" />
+
+        <activity
+            android:name=".ProfileManageActivity"
+            android:exported="false"
+            android:label="Manage Profiles" />
 
     </application>
 </manifest>

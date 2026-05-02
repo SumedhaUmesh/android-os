@@ -43,6 +43,8 @@ install_apk() {
 
 echo ""
 echo "=== Installing AAOS apps ==="
+# core-service MUST be installed first — it declares the BIND_CORE_SERVICE
+# signature permission. Apps installed before it will not receive the grant.
 install_apk "$AAOS_SERIAL" "$BUILD_DIR/core-service/build/outputs/apk/debug/core-service-debug.apk"
 install_apk "$AAOS_SERIAL" "$BUILD_DIR/app-launcher/build/outputs/apk/debug/app-launcher-debug.apk"
 install_apk "$AAOS_SERIAL" "$BUILD_DIR/app-media/build/outputs/apk/debug/app-media-debug.apk"

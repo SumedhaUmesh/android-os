@@ -4,30 +4,49 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center"
+    android:gravity="center_horizontal"
     android:padding="32dp"
     android:background="#111111">
 
-    <TextView
-        android:id="@+id/tv_profile"
-        android:layout_width="wrap_content"
+    <!-- Profile banner -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Profile: Guest"
-        android:textColor="#FFFFFF"
-        android:textSize="28sp"
-        android:layout_marginBottom="48dp" />
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:layout_marginBottom="48dp">
 
+        <TextView
+            android:id="@+id/tv_profile_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Guest"
+            android:textColor="#FFFFFF"
+            android:textSize="36sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_profile_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Default profile"
+            android:textColor="#888888"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
+    <!-- App grid -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:weightSum="4">
+        android:weightSum="5">
 
         <Button
             android:id="@+id/btn_media"
             android:layout_width="0dp"
-            android:layout_height="120dp"
+            android:layout_height="100dp"
             android:layout_weight="1"
             android:layout_margin="8dp"
             android:text="Media" />
@@ -35,7 +54,7 @@
         <Button
             android:id="@+id/btn_nav"
             android:layout_width="0dp"
-            android:layout_height="120dp"
+            android:layout_height="100dp"
             android:layout_weight="1"
             android:layout_margin="8dp"
             android:text="Navigation" />
@@ -43,7 +62,7 @@
         <Button
             android:id="@+id/btn_dashboard"
             android:layout_width="0dp"
-            android:layout_height="120dp"
+            android:layout_height="100dp"
             android:layout_weight="1"
             android:layout_margin="8dp"
             android:text="Dashboard" />
@@ -51,10 +70,18 @@
         <Button
             android:id="@+id/btn_settings"
             android:layout_width="0dp"
-            android:layout_height="120dp"
+            android:layout_height="100dp"
             android:layout_weight="1"
             android:layout_margin="8dp"
-            android:text="Settings" />
+            android:text="Phone\nLinks" />
+
+        <Button
+            android:id="@+id/btn_manage_profiles"
+            android:layout_width="0dp"
+            android:layout_height="100dp"
+            android:layout_weight="1"
+            android:layout_margin="8dp"
+            android:text="Profiles" />
 
     </LinearLayout>
 

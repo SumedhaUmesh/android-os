@@ -4,11 +4,9 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.carosmini.core.PairedDevice
-import com.carosmini.core.Profile
 
 @Database(
-    entities = [Profile::class, PairedDevice::class],
+    entities = [ProfileEntity::class, DeviceLinkEntity::class],
     version = 1,
     exportSchema = false,
 )

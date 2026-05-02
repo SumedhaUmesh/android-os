@@ -5,7 +5,7 @@ import com.carosmini.core.IPhoneConnectionListener;
 
 interface IPhoneConnectionService {
     List<PairedDevice> getPairedDevices();
-    void linkDeviceToProfile(String macAddress, int profileId);
+    void linkDeviceToProfile(String macAddress, String displayName, int profileId);
     PairedDevice getCurrentlyConnectedDevice();
     void registerConnectionListener(IPhoneConnectionListener listener);
     void unregisterConnectionListener(IPhoneConnectionListener listener);

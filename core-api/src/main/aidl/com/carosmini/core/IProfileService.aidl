@@ -8,6 +8,7 @@ interface IProfileService {
     Profile getActiveProfile();
     void setActiveProfile(int profileId);
     void createProfile(in Profile profile);
+    void updateProfile(in Profile profile);
     void deleteProfile(int profileId);
     void registerProfileListener(IProfileListener listener);
     void unregisterProfileListener(IProfileListener listener);

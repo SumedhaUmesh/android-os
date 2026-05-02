@@ -25,8 +25,9 @@ android {
 }
 
 dependencies {
-    implementation(project(":core-service"))
+    implementation(project(":core-api"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.car.app)
+    implementation(libs.androidx.recyclerview)
 }

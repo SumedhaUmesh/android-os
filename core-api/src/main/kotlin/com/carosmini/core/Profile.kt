@@ -2,12 +2,9 @@ package com.carosmini.core
 
 import android.os.Parcel
 import android.os.Parcelable
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "profiles")
 data class Profile(
-    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val id: Int = 0,
     val name: String,
     val avatarResId: Int = 0,
     val isDefault: Boolean = false,

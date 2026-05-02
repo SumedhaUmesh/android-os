@@ -1,55 +1,60 @@
 package com.carosmini.appdashboard
 
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
 import android.os.Bundle
-import android.os.IBinder
+import android.os.DeadObjectException
+import android.util.Log
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.carosmini.core.IProfileListener
-import com.carosmini.core.IProfileService
 import com.carosmini.core.Profile
+import com.carosmini.core.ProfileServiceConnection
 
 class DashboardActivity : AppCompatActivity() {
 
-    private var profileService: IProfileService? = null
-    private lateinit var profileLabel: TextView
+    private lateinit var tvProfile: TextView
+    private var isServiceReady = false
 
     private val profileListener = object : IProfileListener.Stub() {
         override fun onProfileChanged(profile: Profile) {
-            runOnUiThread { profileLabel.text = "Profile: ${profile.name}" }
+            runOnUiThread { tvProfile.text = "Profile: ${profile.name}" }
         }
     }
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, service: IBinder) {
-            profileService = IProfileService.Stub.asInterface(service).also { svc ->
-                svc.registerProfileListener(profileListener)
-                profileLabel.text = "Profile: ${svc.activeProfile?.name ?: "Guest"}"
-            }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName) {
-            profileService = null
-        }
+    private val profileConn = ProfileServiceConnection { _ ->
+        isServiceReady = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_dashboard)
-        profileLabel = findViewById(R.id.tv_profile)
+        tvProfile = findViewById(R.id.tv_profile)
+        profileConn.bind(this)
+    }
 
-        Intent("com.carosmini.core.IProfileService").also {
-            it.setPackage("com.carosmini.core")
-            bindService(it, connection, Context.BIND_AUTO_CREATE)
+    override fun onResume() {
+        super.onResume()
+        if (isServiceReady) {
+            window.decorView.postDelayed({
+                try {
+                    profileConn.service?.registerProfileListener(profileListener)
+                    val profile = profileConn.service?.activeProfile
+                    tvProfile.text = "Profile: ${profile?.name ?: "Guest"}"
+                } catch (e: DeadObjectException) {
+                    Log.e("SERVICE_DEBUG", "Binder died, rebinding", e)
+                    isServiceReady = false
+                    profileConn.bind(this)
+                }
+            }, 200)
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        profileService?.unregisterProfileListener(profileListener)
-        unbindService(connection)
+        try {
+            profileConn.service?.unregisterProfileListener(profileListener)
+        } catch (e: DeadObjectException) {
+            Log.w("SERVICE_DEBUG", "Binder already dead on destroy", e)
+        }
+        profileConn.unbind(this)
     }
 }

@@ -2,12 +2,9 @@ package com.carosmini.core
 
 import android.os.Parcel
 import android.os.Parcelable
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "device_profile_links")
 data class PairedDevice(
-    @PrimaryKey val macAddress: String,
+    val macAddress: String,
     val displayName: String,
     val linkedProfileId: Int = -1,
 ) : Parcelable {

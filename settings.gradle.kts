@@ -16,6 +16,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "CarOSMini"
 
+include(":core-api")
 include(":core-service")
 include(":app-launcher")
 include(":app-media")
