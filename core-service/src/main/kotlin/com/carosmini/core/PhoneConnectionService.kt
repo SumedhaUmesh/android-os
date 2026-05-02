@@ -2,11 +2,12 @@ package com.carosmini.core
 
 import android.app.Service
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ServiceConnection
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -24,10 +25,19 @@ class PhoneConnectionService : Service() {
     private var disconnectRunnable: Runnable? = null
     private var currentDevice: PairedDevice? = null
 
+    // In-process binding to ProfileService — same package, no IPC overhead.
+    private var profileService: IProfileService? = null
+    private val profileServiceConn = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            profileService = IProfileService.Stub.asInterface(binder)
+        }
+        override fun onServiceDisconnected(name: ComponentName) {
+            profileService = null
+        }
+    }
+
     private val btReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            // getParcelableExtra is safe here — we only use btDevice.address below,
-            // which does not require BLUETOOTH_CONNECT. We deliberately avoid .name.
             @Suppress("DEPRECATION")
             val device: BluetoothDevice =
                 intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE) ?: return
@@ -40,8 +50,6 @@ class PhoneConnectionService : Service() {
 
     private val binder = object : IPhoneConnectionService.Stub() {
 
-        // Returns only DB records (devices that have been explicitly linked).
-        // The launcher reads bondedDevices directly since it holds BLUETOOTH_CONNECT.
         override fun getPairedDevices(): List<PairedDevice> = runBlocking(Dispatchers.IO) {
             CarOsDatabase.getInstance(this@PhoneConnectionService)
                 .deviceLinkDao().getAll().map { it.toParcelable() }
@@ -50,8 +58,6 @@ class PhoneConnectionService : Service() {
         override fun linkDeviceToProfile(macAddress: String, displayName: String, profileId: Int) {
             scope.launch {
                 val db = CarOsDatabase.getInstance(this@PhoneConnectionService)
-                // Always update displayName — the launcher read it with BLUETOOTH_CONNECT
-                // so this is the only place we get the real human-readable name.
                 val updated = (db.deviceLinkDao().getByMac(macAddress)?.toParcelable()
                     ?: PairedDevice(macAddress = macAddress, displayName = displayName))
                     .copy(displayName = displayName, linkedProfileId = profileId)
@@ -77,6 +83,12 @@ class PhoneConnectionService : Service() {
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
         }
         registerReceiver(btReceiver, filter)
+
+        bindService(
+            Intent(IProfileService::class.java.name).apply { setPackage("com.carosmini.core") },
+            profileServiceConn,
+            BIND_AUTO_CREATE,
+        )
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -84,6 +96,7 @@ class PhoneConnectionService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(btReceiver)
+        unbindService(profileServiceConn)
         scope.cancel()
         listeners.kill()
     }
@@ -94,17 +107,12 @@ class PhoneConnectionService : Service() {
 
         scope.launch {
             val db = CarOsDatabase.getInstance(this@PhoneConnectionService)
-            // Use address only — reading .name requires BLUETOOTH_CONNECT which
-            // core-service does not hold. The launcher stores the display name when
-            // it calls linkDeviceToProfile, so DB records have the real name.
             val linked = db.deviceLinkDao().getByMac(btDevice.address)?.toParcelable()
                 ?: PairedDevice(macAddress = btDevice.address, displayName = btDevice.address)
             currentDevice = linked
 
             if (linked.linkedProfileId != -1) {
-                sendBroadcast(Intent("com.carosmini.core.ACTION_SET_PROFILE").apply {
-                    putExtra("profileId", linked.linkedProfileId)
-                })
+                profileService?.setActiveProfile(linked.linkedProfileId)
             }
 
             val count = listeners.beginBroadcast()
@@ -118,11 +126,21 @@ class PhoneConnectionService : Service() {
         if (device.macAddress != btDevice.address) return
 
         disconnectRunnable = Runnable {
+            val snapshot = device
             currentDevice = null
-            sendBroadcast(Intent("com.carosmini.core.ACTION_REVERT_PROFILE"))
-            val count = listeners.beginBroadcast()
-            repeat(count) { i -> listeners.getBroadcastItem(i).onDeviceDisconnected(device) }
-            listeners.finishBroadcast()
+
+            scope.launch {
+                // Revert to whichever profile is marked default in the DB.
+                val db = CarOsDatabase.getInstance(this@PhoneConnectionService)
+                val defaultProfile = db.profileDao().getDefault()
+                if (defaultProfile != null) {
+                    profileService?.setActiveProfile(defaultProfile.id)
+                }
+
+                val count = listeners.beginBroadcast()
+                repeat(count) { i -> listeners.getBroadcastItem(i).onDeviceDisconnected(snapshot) }
+                listeners.finishBroadcast()
+            }
         }.also { mainHandler.postDelayed(it, 30_000L) }
     }
 }

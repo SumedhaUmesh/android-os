@@ -3,10 +3,13 @@ package com.carosmini.applauncher
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -14,7 +17,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import android.widget.Button
 import com.carosmini.core.Profile
 import com.carosmini.core.ProfileServiceConnection
 
@@ -22,9 +24,10 @@ class ProfileManageActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var adapter: ProfileAdapter
+    private var isServiceReady = false
 
     private val profileConn = ProfileServiceConnection { _ ->
-        loadProfiles()
+        isServiceReady = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +48,21 @@ class ProfileManageActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_add_profile).setOnClickListener { showAddDialog() }
 
         profileConn.bind(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isServiceReady) {
+            window.decorView.postDelayed({
+                try {
+                    loadProfiles()
+                } catch (e: DeadObjectException) {
+                    Log.e("SERVICE_DEBUG", "Binder died, rebinding", e)
+                    isServiceReady = false
+                    profileConn.bind(this)
+                }
+            }, 200)
+        }
     }
 
     override fun onDestroy() {
